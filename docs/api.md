@@ -50,6 +50,12 @@ curl http://localhost:8084/api/weights -H 'Content-Type: application/json' -d '{
 
 Only `value` is required. Sending the same `source` and `measured_at` again corrects that reading, so a script can safely repeat itself. `GET /api/weights?since=2026-03-01` lists them; `PATCH` and `DELETE /api/weights/3` change one.
 
+## MCP
+
+The same diary is an MCP server at `/mcp` (streamable HTTP, no sign-in). Its tools do what the calls here do, with the same checks:
+
+`log_food`, `past_foods`, `get_day`, `get_trends`, `edit_food`, `delete_food`, `restore_food`, `log_weight`, `list_weights`, `delete_weight`, `set_day_target`, `set_day_tracked`, `get_settings`, `update_settings`
+
 ## Settings
 
 `GET /api/settings`, and `PATCH` with any of:

@@ -12,6 +12,7 @@ The diary is a small web service. Read and write it through the `food` command, 
 - `food` is one Python file with no dependencies: `cli/food` in https://github.com/narulaskaran/food-diary. Put it on your PATH.
 - Set `FOOD_DIARY_URL` to where the diary runs. The default is `http://localhost:8084`.
 - If the owner is travelling, set `FOOD_DIARY_TIMEZONE` to where they are, such as `Asia/Tokyo`. Otherwise leave it unset.
+- If you have the diary's MCP tools (`log_food`, `get_day` and so on), use those instead of the command. The rules below still apply.
 - No shell? The same calls are in https://github.com/narulaskaran/food-diary/blob/main/docs/api.md.
 
 If the diary says setup is not finished, ask the owner for their timezone and daily targets, then run `food setup --timezone America/Chicago --cal 2000 --protein 120 --fiber 30`. Never guess these.

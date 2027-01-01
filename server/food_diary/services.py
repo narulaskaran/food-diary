@@ -127,8 +127,8 @@ class Diary:
             raise ApiError(
                 409,
                 "setup_required",
-                "Finish setup first: PATCH /api/settings with a timezone and a default target "
-                "(calories, protein and fiber). Ask the owner for these; do not guess them.",
+                "Finish setup first: PATCH /api/settings (in MCP, update_settings) with a timezone and a default "
+                "target (calories, protein and fiber). Ask the owner for these; do not guess them.",
             )
 
     # --- entries ----------------------------------------------------------------------------------
