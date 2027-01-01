@@ -39,7 +39,7 @@ Scale: one person's meals, at most a few thousand rows a year. SQLite in one pro
 
 ### Later
 
-- MCP server (phase 3), webhooks, an optional password, more nutrients.
+- MCP server (phase 4), webhooks, an optional password, more nutrients.
 - Page ideas already raised: a simpler day strip, more visible unlogged days, time-of-day patterns.
 
 ### Out
@@ -58,7 +58,7 @@ One container and one process, with one SQLite file in a mounted `/data`.
 ```
 any agent ── food CLI ──┐
 scripts, shortcuts ─────┼── HTTP API ── services ── SQLite (/data/food-diary.db)
-MCP clients (phase 3) ──┤                  │
+MCP clients (phase 4) ──┤                  │
 web page ───────────────┘                  └── calculations
 ```
 
@@ -191,12 +191,20 @@ Switch-over: rehearse on a copy, stop the writers, import, compare, start the ne
 - Tests use a small synthetic database that has every quirk listed in section 1. Checks against a real diary run locally and are never committed, including their output.
 - A test run in CI and before each commit fails on database files, email addresses, home paths, private addresses and tailnet names. Each contributor can add their own private word list, kept outside the repository.
 
-### 3.10 Phases
+### 3.10 Repository checks
 
-1. **Server:** schema, services, calculations, API, browser protection, importer, tests, CI with the personal-data check.
-2. **Clients:** web page on the new API with setup, settings and undo; CLI; skill; Compose; docs. Then switch the private deployment over.
-3. **MCP**, after the switch-over and not needed for v1: streamable HTTP at `/mcp`, using the same services.
-4. **First release:** demo data, screenshots and a published image.
+- **Every pull request:** tests, lint and type checks; the personal-data check; and a Docker build that starts empty, logs a meal and reads it back.
+- **Security:** GitHub secret scanning, CodeQL, and weekly Dependabot updates. Minor updates merge once checks pass; major ones wait for review. Workflows are read-only by default and pin third-party actions.
+- **`main`:** changes arrive by pull request with passing checks.
+
+### 3.11 Phases
+
+1. **Server:** repository checks first, then schema, services, calculations, API, browser protection, importer and tests.
+2. **Clients and README:** web page on the new API with setup, settings and undo; CLI; skill; Compose. Made-up demo data that one command loads, screenshots taken from it, and a short README a person can follow.
+3. **Switch the private deployment over.**
+4. **MCP**, not needed for v1: streamable HTTP at `/mcp`, using the same services.
+
+There are no versioned releases or published images. People clone the repository and run Compose, which builds the image.
 
 Done means: a fresh clone runs with one command; an agent given only the skill and the URL can log, correct and report a meal; the API, page and CLI show the same numbers; and the import matches every day.
 
@@ -221,6 +229,7 @@ Done means: a fresh clone runs with one command; an agent given only the skill a
 | 2027-01-01 | No wearable integration. Callers send weights through the API |
 | 2027-01-01 | No password in v1. The network is the boundary, and a password can be added later |
 | 2027-01-01 | The repository is public from the start, and holds only code and made-up data |
+| 2027-01-01 | No versioned releases for now. Demo data, screenshots and a clear README are part of phase 2 |
 | 2027-01-01 | Entry time is optional and defaults to now. Setup requires a default timezone |
 
 ## 6. Open questions
