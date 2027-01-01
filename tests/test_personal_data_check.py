@@ -47,3 +47,8 @@ def test_allows_files(name):
 def test_private_words_are_caught_but_never_printed():
     problems = list(check.check_text("x", "runs on Zanzibar.", ["zanzibar"]))
     assert len(problems) == 1 and "zanzibar" not in problems[0].lower()
+
+
+def test_history_ignores_diff_markers_but_not_their_lines():
+    log = check.without_diff_markers("+" + "@pytest.mark.parametrize\n-" + BAD[0])
+    assert [p.split(":")[1] for p in check.check_text("history", log, [])] == ["2"]

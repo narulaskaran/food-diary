@@ -76,6 +76,11 @@ def check_text(where, text, words):
                 yield f"{where}:{number}: contains a word from your private list"
 
 
+def without_diff_markers(log):
+    """Otherwise a plus sign followed by a Python decorator reads as an email address."""
+    return re.sub(r"^[+-]", " ", log, flags=re.M)
+
+
 def main(argv):
     words = private_words()
     problems = []
@@ -83,7 +88,7 @@ def main(argv):
         problems += check_text("commit message", Path(argv[1]).read_text(encoding="utf-8"), words)
     elif argv[:1] == ["--history"]:
         log = git("log", "--all", "-p", "--no-color", "--format=commit %h%n%B").decode("utf-8", "replace")
-        problems += check_text("history", log, words)
+        problems += check_text("history", without_diff_markers(log), words)
         names = git("log", "--all", "--name-only", "--format=").decode().split("\n")
         problems += [p for name in sorted(set(filter(None, names))) for p in check_name(name)]
     else:
