@@ -22,6 +22,7 @@ packages = ["server/food_diary"]
 [tool.ruff]
 line-length = 120
 target-version = "py313"
+extend-include = ["cli/food"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "S", "SIM", "RUF"]
@@ -31,7 +32,7 @@ ignore = ["S603", "S607"]  # git is called with fixed arguments
 "tests/*" = ["S"]
 
 [tool.mypy]
-files = ["server", "scripts"]
+files = ["server", "scripts", "cli/food"]
 strict_optional = true
 check_untyped_defs = true
 

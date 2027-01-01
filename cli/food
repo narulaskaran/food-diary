@@ -1,0 +1,320 @@
+#!/usr/bin/env python3
+"""Read and write a Food Diary from the command line.
+
+One file, standard library only. Copy it anywhere that can reach the diary.
+
+Environment:
+  FOOD_DIARY_URL        where the diary runs (default: http://localhost:8084)
+  FOOD_DIARY_TIMEZONE   where the owner is now, such as America/Chicago (default: the diary's own)
+"""
+
+import argparse
+import json
+import os
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+URL = os.environ.get("FOOD_DIARY_URL", "http://localhost:8084").rstrip("/")
+TIMEZONE = os.environ.get("FOOD_DIARY_TIMEZONE")
+MACROS = (("cal", "calories"), ("protein", "protein"), ("fiber", "fiber"))
+
+
+def fail(message):
+    print(f"error: {message}", file=sys.stderr)
+    sys.exit(2)
+
+
+def call(method, path, body=None, **query):
+    if TIMEZONE:
+        query["timezone"] = TIMEZONE
+    query = {k: v for k, v in query.items() if v is not None}
+    address = f"{URL}/api{path}" + (f"?{urllib.parse.urlencode(query)}" if query else "")
+    data = None if body is None else json.dumps(body).encode()
+    request = urllib.request.Request(address, data, {"Content-Type": "application/json"}, method=method)  # noqa: S310
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:  # noqa: S310
+            return json.load(response)
+    except urllib.error.HTTPError as error:
+        try:
+            problem = json.load(error)["error"]
+        except (ValueError, KeyError, TypeError):
+            fail(f"the diary answered {error.code}")
+        hint = " (--force)" if problem["code"] == "possible_duplicate" else ""
+        hint = " (food setup)" if problem["code"] == "setup_required" else hint
+        fail(problem["message"] + hint)
+    except (urllib.error.URLError, TimeoutError, ValueError) as error:
+        fail(f"cannot reach the diary at {URL}: {getattr(error, 'reason', error)}")
+
+
+def macros(row):
+    return f"{row['calories']} cal, {row['protein']}g protein, {row['fiber']}g fiber"
+
+
+def given(args, **names):
+    """The options that were used, under the names the API knows them by."""
+    found = {api: getattr(args, option, None) for option, api in (*MACROS, *names.items())}
+    return {k: v for k, v in found.items() if v is not None}
+
+
+def show_day(day):
+    print(f"{day['date']}: {day['count']} entries" + (" (not tracked)" if day["tracking_status"] != "tracked" else ""))
+    for e in day["entries"]:
+        print(f"  #{e['id']} {e['eaten_at'][11:16]} {e['name']} | {macros(e)} ({e['source']})")
+    print(f"Total: {macros(day)}")
+    print(f"Target: {macros(day['targets'])} ({day['target_source']})")
+    print(f"Left: {macros(day['left'])}")
+
+
+def show_target(day):
+    print(f"{day['date']}: {macros(day['targets'])} ({day['target_source']})")
+
+
+def show_settings(settings):
+    print(f"Timezone: {settings['timezone']}")
+    print(f"Default target: {macros(settings['target']) if settings['target'] else 'not set'}")
+    show_goal(settings)
+
+
+def show_goal(settings):
+    goal = settings["goal"]
+    if not goal:
+        return print("Weight goal: none")
+    print(
+        f"Weight goal: {goal['start_weight']} {goal['unit']} on {goal['start_date']} "
+        f"to {goal['target_weight']} {goal['unit']} by {goal['target_date']}"
+    )
+
+
+# Each command returns the API's answer and how to print it. --json prints the answer itself.
+
+
+def cmd_setup(args):
+    body = {"timezone": args.timezone, "weight_unit": args.unit}
+    body = {k: v for k, v in body.items() if v is not None}
+    target = given(args)
+    if target:
+        body["target"] = target
+    return (call("PATCH", "/settings", body) if body else call("GET", "/settings")), show_settings
+
+
+def cmd_now(args):
+    zone = TIMEZONE or call("GET", "/settings")["timezone"] or fail("set a timezone first: food setup")
+    now = datetime.now(ZoneInfo(zone)).isoformat(timespec="seconds")
+    return {"now": now, "timezone": zone}, lambda r: print(f"{r['now']} ({r['timezone']})")
+
+
+def cmd_log(args):
+    body = {"name": args.name, "allow_duplicate": args.force}
+    body |= given(args, at="eaten_at", day="diary_date", source="source", raw="raw_input", request_id="request_id")
+    if args.estimate is not None:
+        body["is_estimate"] = args.estimate
+
+    def show(result):
+        entry = result["entry"]
+        moved = f", counted toward {entry['day']}" if entry["diary_date"] else ""
+        print(f"Logged #{entry['id']}: {entry['name']} at {entry['eaten_at']}{moved}")
+        show_day(result["day"])
+
+    return call("POST", "/entries", body), show
+
+
+def changed(word):
+    def show(result):
+        print(f"{word} #{result['entry']['id']}: {result['entry']['name']}")
+        show_day(result["day"])
+
+    return show
+
+
+def cmd_edit(args):
+    body = given(args, name="name", at="eaten_at", day="diary_date", source="source", raw="raw_input")
+    return call("PATCH", f"/entries/{args.id}", body), changed("Updated")
+
+
+def cmd_delete(args):
+    return call("DELETE", f"/entries/{args.id}"), changed("Deleted")
+
+
+def cmd_restore(args):
+    return call("POST", f"/entries/{args.id}/restore"), changed("Restored")
+
+
+def cmd_day(args):
+    return call("GET", f"/days/{urllib.parse.quote(args.date, safe='')}"), show_day
+
+
+def cmd_prior(args):
+    def show(foods):
+        if not foods:
+            print("No earlier entries match.")
+        for f in foods:
+            print(f"{f['name']} | {macros(f)} | logged {f['times_logged']}x, last {f['last_logged']}")
+
+    return call("GET", "/foods", q=args.query, limit=args.limit), show
+
+
+def cmd_track(args):
+    path = f"/days/{urllib.parse.quote(args.date, safe='')}/status"
+    body = {"tracked": args.tracked} | ({"note": args.note} if args.note else {})
+    return call("PUT", path, body), show_day
+
+
+def cmd_target(args):
+    path = f"/days/{urllib.parse.quote(args.date, safe='')}"
+    if args.action == "show":
+        return call("GET", path), show_target
+    if args.action == "clear":
+        return call("DELETE", path + "/target"), show_target
+    target = given(args) or fail("give at least one of --cal, --protein, --fiber")
+    if args.default:
+        return call("PATCH", "/settings", {"target": target}), show_settings
+    return call("PATCH", path + "/target", target), show_target
+
+
+def cmd_weight(args):
+    def show(weights):
+        for w in reversed(weights):
+            print(f"{w['measured_at'][:10]} {w['value']} {w['unit']} ({w['source']}) #{w['id']}")
+
+    if args.value is not None:
+        body = {"value": args.value, "unit": args.unit, "measured_at": args.at, "source": args.source}
+        saved = call("POST", "/weights", {k: v for k, v in body.items() if v is not None})
+        return saved, lambda w: print(f"Logged weight #{w['id']}: {w['value']} {w['unit']} on {w['measured_at'][:10]}")
+    if args.delete is not None:
+        return call("DELETE", f"/weights/{args.delete}"), lambda _: print(f"Deleted weight #{args.delete}")
+    return call("GET", "/weights", limit=args.last), show
+
+
+def cmd_goal(args):
+    if args.weight is None:
+        return call("GET", "/settings"), show_goal
+    if args.weight == "clear":
+        return call("PATCH", "/settings", {"goal": None}), show_goal
+    try:
+        goal = {"target_weight": float(args.weight)}
+    except ValueError:
+        fail("give the goal as a number, or 'clear'")
+    goal["target_date"] = args.by or fail("say when with --by YYYY-MM-DD")
+    for key, value in (("start_weight", args.start), ("start_date", args.since), ("unit", args.unit)):
+        if value is not None:
+            goal[key] = value
+    return call("PATCH", "/settings", {"goal": goal}), show_goal
+
+
+def cmd_trends(args):
+    def show(trends):
+        food, weight = trends["nutrition"], trends["weight"]
+        print(f"Last {len(food['days'])} days: {food['headline']}")
+        if food["logged_days"]:
+            print(f"  On target {food['on_target_days']} of {food['logged_days']} logged days")
+            print(f"  Protein met {food['protein_met_days']} of {food['logged_days']} days")
+        print(f"Weight: {weight['headline']}" + (f". {weight['detail']}" if weight["detail"] else ""))
+
+    return call("GET", "/trends"), show
+
+
+def add_macros(command, required=False):
+    for option, name in MACROS:
+        command.add_argument(f"--{option}", type=float, required=required, help=name if option == "cal" else "grams")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", required=True, metavar="command")
+
+    def add(name, run, about, **defaults):
+        command = commands.add_parser(name, help=about, description=about)
+        command.add_argument("--json", action="store_true", help="print the API's answer")
+        command.set_defaults(run=run, **defaults)
+        return command
+
+    when = "HH:MM, 'yesterday HH:MM' or 'YYYY-MM-DD HH:MM'"
+    day = "YYYY-MM-DD, today or yesterday"
+
+    c = add("setup", cmd_setup, "show the settings, or set the timezone, unit and default target")
+    c.add_argument("--timezone", help="such as America/Chicago")
+    c.add_argument("--unit", choices=["lb", "kg"])
+    add_macros(c)
+
+    add("now", cmd_now, "the time where the owner is")
+
+    c = add("log", cmd_log, "add one entry, then print the day's totals")
+    c.add_argument("name")
+    add_macros(c, required=True)
+    c.add_argument("--at", help=f"{when} (default: now)")
+    c.add_argument("--day", help="day it counts toward: previous, next or YYYY-MM-DD (default: the day of --at)")
+    c.add_argument(
+        "--source", help="where the numbers come from: label, restaurant_lookup, photo... (default: estimate)"
+    )
+    c.add_argument("--estimate", action=argparse.BooleanOptionalAction, help="default: judged from --source")
+    c.add_argument("--raw", help="the owner's own words, for the record")
+    c.add_argument("--request-id", help="any unique text; repeating it never logs twice")
+    c.add_argument("--force", action="store_true", help="log even if the same food is already on that day")
+
+    c = add("edit", cmd_edit, "change fields of one entry")
+    c.add_argument("id", type=int)
+    c.add_argument("--name")
+    add_macros(c)
+    c.add_argument("--at", help=when)
+    c.add_argument("--day", help="previous, next, YYYY-MM-DD, or auto for the day of its time")
+    c.add_argument("--source")
+    c.add_argument("--raw")
+
+    for name, run, about in (
+        ("delete", cmd_delete, "delete one entry"),
+        ("restore", cmd_restore, "bring a deleted entry back"),
+    ):
+        add(name, run, about).add_argument("id", type=int)
+
+    c = add("day", cmd_day, "entries, totals, target and what is left")
+    c.add_argument("date", nargs="?", default="today", help=day)
+
+    c = add("prior", cmd_prior, "how a food was logged before, to reuse its numbers")
+    c.add_argument("query")
+    c.add_argument("--limit", type=int, default=8)
+
+    for name, tracked, about in (
+        ("untrack", False, "leave a day out of the averages, keeping its meals"),
+        ("track", True, "count a day again"),
+    ):
+        c = add(name, cmd_track, about, tracked=tracked)
+        c.add_argument("date", nargs="?", default="today", help=day)
+        c.add_argument("--note")
+
+    c = add("target", cmd_target, "show, set or clear a target")
+    c.add_argument("action", nargs="?", default="show", choices=["show", "set", "clear"])
+    c.add_argument("--date", default="today", help=f"the one day to change: {day} (default: today)")
+    c.add_argument("--default", action="store_true", help="set the target for every day from today on")
+    add_macros(c)
+
+    c = add("weight", cmd_weight, "show recent weigh-ins; with a number, log one")
+    c.add_argument("value", nargs="?", type=float)
+    c.add_argument("--unit", choices=["lb", "kg"], help="default: the diary's unit")
+    c.add_argument("--at", help=f"{when}, or a date alone (default: now)")
+    c.add_argument("--source", help="such as the name of the scale (default: manual)")
+    c.add_argument("--last", type=int, default=5, help="how many to show")
+    c.add_argument("--delete", type=int, metavar="ID")
+
+    c = add("goal", cmd_goal, "show or set the weight goal")
+    c.add_argument("weight", nargs="?", help="the weight to reach, or 'clear'")
+    c.add_argument("--by", help="YYYY-MM-DD")
+    c.add_argument("--start", type=float, help="starting weight (default: the latest weigh-in)")
+    c.add_argument("--since", help="start date (default: today)")
+    c.add_argument("--unit", choices=["lb", "kg"])
+
+    add("trends", cmd_trends, "the last 14 days and the weight trend")
+
+    args = parser.parse_args()
+    result, show = args.run(args)
+    if args.json:
+        print(json.dumps(result, indent=2, ensure_ascii=False))
+    else:
+        show(result)
+
+
+if __name__ == "__main__":
+    main()

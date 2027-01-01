@@ -19,8 +19,11 @@ Turn on the commit check once per clone: `git config core.hooksPath .githooks`. 
 ```sh
 uv sync
 uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest -q
+node --test tests/web/*.test.mjs
 python3 scripts/check_personal_data.py
 ```
+
+To look at the page, run `uv run food-diary demo` and open http://localhost:8085. Screenshots come only from this demo and are saved as `docs/screenshots/demo-*.png`. `scripts/check_docker.sh` builds the image and logs a meal; it needs Docker.
 
 ## Rules that keep the numbers right
 

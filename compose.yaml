@@ -1,0 +1,29 @@
+# Settings go in a .env file next to this one. See docs/hosting.md.
+services:
+  food-diary:
+    build: .
+    restart: unless-stopped
+    user: ${DIARY_USER:-1000:1000}
+    ports:
+      # Only this computer can open it, unless BIND_ADDRESS says otherwise. There is no password.
+      - ${BIND_ADDRESS:-127.0.0.1}:${PORT:-8084}:8084
+    environment:
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-}
+    volumes:
+      # A Docker volume, or a folder of yours when DATA_DIR is a path such as /home/you/food-diary
+      - ${DATA_DIR:-diary}:/data
+    read_only: true
+    tmpfs: /tmp
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  # docker compose up demo: a made-up diary on port 8085 that forgets everything when it stops
+  demo:
+    profiles: [demo]
+    build: .
+    command: [demo, --host, 0.0.0.0]
+    ports: ["127.0.0.1:8085:8085"]
+    healthcheck: { disable: true }
+
+volumes:
+  diary:
