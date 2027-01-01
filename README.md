@@ -30,6 +30,14 @@ Paste this to your agent:
 
 The skill teaches it to log, look up, estimate and correct. Your agent needs to be able to run a command or call a web API, and to reach the address you give it.
 
+**Does your agent use MCP?** Add `http://localhost:8084/mcp` as a streamable HTTP server instead. In Claude Code:
+
+```sh
+claude mcp add --transport http food-diary http://localhost:8084/mcp
+```
+
+Apps that connect from the cloud cannot reach it, because the diary is not on the internet.
+
 Then try: *"I had two eggs on toast for breakfast. How much protein do I have left today?"*
 
 <img src="docs/screenshots/demo-phone.png" alt="The same diary on a phone" width="300">

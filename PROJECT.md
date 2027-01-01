@@ -34,12 +34,12 @@ Scale: one person's meals, at most a few thousand rows a year. SQLite in one pro
 - Mark a day as not tracked, which keeps its meals but leaves it out of averages.
 - Look up how a food was logged before, to reuse its numbers.
 - The current web page, including its desktop and phone layouts, plus first-run setup, settings and undo after delete.
-- A `food` command, a skill file that can be handed to any agent, and an importer for the existing database.
+- A `food` command, an MCP server, a skill file that can be handed to any agent, and an importer for the existing database.
 - Export everything as JSON, and a daily local backup.
 
 ### Later
 
-- MCP server (phase 4), webhooks, an optional password, more nutrients.
+- Webhooks, an optional password, more nutrients.
 - Page ideas already raised: a simpler day strip, more visible unlogged days, time-of-day patterns.
 
 ### Out
@@ -58,13 +58,15 @@ One container and one process, with one SQLite file in a mounted `/data`.
 ```
 any agent ── food CLI ──┐
 scripts, shortcuts ─────┼── HTTP API ── services ── SQLite (/data/food-diary.db)
-MCP clients (phase 4) ──┤                  │
+MCP clients ────────────┤                  │
 web page ───────────────┘                  └── calculations
 ```
 
 ```
 server/food_diary/
   app.py          routes, browser protection, static files
+  models.py       what callers may send, and its limits
+  mcp_tools.py    the MCP tools
   services.py     every read and write; the only code that runs SQL
   calc.py         pure functions: totals, stats, advice, trend, pace
   times.py        pure functions: parsing, zones, day rules
@@ -168,11 +170,13 @@ There is no password in v1. The app is for a laptop or a home server, and **anyo
 - Backups hold the whole diary. The docs say to protect them like the diary itself.
 - All routes pass through one access check, so a password can be added later without changing them.
 
-### 3.7 CLI and skill
+### 3.7 CLI, skill and MCP
 
 `food` keeps its current commands (`log`, `day`, `prior`, `edit`, `delete`, `weight`, `target`, `now`) so an existing agent needs little change, and adds `restore`, `trends`, `goal`, `untrack` and `track`, a standing default for `target`, and `--json`. `food weight` also takes `--unit`, `--at` and `--source`, for scripts. It reads `FOOD_DIARY_URL` and an optional `FOOD_DIARY_TIMEZONE`, and holds no rules of its own.
 
 `SKILL.md` covers how to log, estimate and correct. Personal shorthand ("my usual coffee") stays in the agent's own memory.
+
+The MCP tools at `/mcp` mirror the API, without the list of days, the export and editing a weigh-in. They refuse unknown arguments, and the server keeps no session, so a restart never disconnects an agent.
 
 ### 3.8 Import and switch-over
 
@@ -203,7 +207,7 @@ Switch-over: rehearse on a copy, stop the writers, import, compare, start the ne
 1. **Server:** repository checks first, then schema, services, calculations, API, browser protection, importer and tests.
 2. **Clients and README:** web page on the new API with setup, settings and undo; CLI; skill; Compose. Made-up demo data that one command loads, screenshots taken from it, and a short README a person can follow.
 3. **Switch the private deployment over.**
-4. **MCP**, not needed for v1: streamable HTTP at `/mcp`, using the same services.
+4. **MCP:** streamable HTTP at `/mcp`, using the same services. It does not depend on phase 3.
 
 There are no versioned releases or published images. People clone the repository and run Compose, which builds the image.
 
@@ -219,7 +223,8 @@ Done means: a fresh clone runs with one command; an agent given only the skill a
 | Soft delete | Delete for good | Every read must skip deleted rows, so they all go through one view |
 | No password | A token for every browser and agent | Relies on the network being trusted. Nothing to set up |
 | Import to a new database | Upgrade the old file in place | A short pause in logging. Clean schema and easy rollback |
-| CLI before MCP | MCP first | MCP-only clients wait. The existing agent can switch sooner |
+| CLI before MCP | MCP first | MCP-only clients waited. The existing agent could switch sooner |
+| MCP answers as text only | Structured output too | Clients that want typed output must parse JSON. Agents do not read every answer twice |
 
 ## 5. Decision log
 
