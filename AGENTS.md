@@ -4,7 +4,7 @@ Read [PROJECT.md](PROJECT.md) first. It holds the requirements, design and decis
 
 ## Never commit personal data
 
-This repository is meant to become public. Keep these out of code, tests, docs, commits and pull requests:
+This repository is public. Keep these out of code, tests, docs, commits and pull requests:
 
 - real meals, weights, goals, targets, timezones of a real person, or anything derived from them
 - databases, exports, photos and screenshots of a real diary
