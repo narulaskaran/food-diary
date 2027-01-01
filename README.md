@@ -2,7 +2,7 @@
 
 A small self-hosted food and weight diary that any AI agent can write to, with a web page that shows how you are doing.
 
-**Status: planning.** There is no code here yet. The design is in [PROJECT.md](PROJECT.md).
+**Status: in progress.** The server works. The web page, command line tool and agent skill come next. The design is in [PROJECT.md](PROJECT.md).
 
 - **You** tell your agent what you ate, by text or photo.
 - **Your agent** works out the numbers and records them through the API, the `food` command or MCP.
