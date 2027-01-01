@@ -25,7 +25,10 @@ ALLOWED_IMAGES = re.compile(r"^docs/screenshots/demo-[a-z-]+\.png$")
 PATTERNS = {
     "email address": (
         re.compile(r"[\w.+-]+(?:\[bot\])?@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}", re.I),
-        re.compile(r"@(?:[\w-]+\.)*(?:example\.(?:com|org)|noreply\.github\.com|anthropic\.com)$", re.I),
+        # support at github.com is how Dependabot signs its commits.
+        re.compile(
+            r"@(?:[\w-]+\.)*(?:example\.(?:com|org)|noreply\.github\.com|anthropic\.com)$|^support@github\.com$", re.I
+        ),
     ),
     "home folder path": (
         re.compile(r"(?:/Users|/home)/[A-Za-z][\w.-]*"),

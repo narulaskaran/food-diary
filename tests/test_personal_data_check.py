@@ -25,6 +25,12 @@ def test_catches_personal_details(text):
     assert list(check.check_text("x", f"see {text} for more", []))
 
 
+def test_allows_only_the_address_dependabot_signs_with():
+    address = "support" + "@github.com"
+    assert not list(check.check_text("x", f"Signed-off-by: dependabot[bot] <{address}>", []))
+    assert list(check.check_text("x", f"sam.{address}", []))
+
+
 @pytest.mark.parametrize(
     "text", ["me@example.com", "/home/you/diary", "192.168.1.10", "100.64.0.0/10", "diary.example-tailnet.ts.net"]
 )

@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Self-hosted food and weight diary that any AI agent can write to"
 requires-python = ">=3.13"
 license = "MIT"
-dependencies = ["fastapi", "uvicorn", "tzdata"]
+dependencies = ["fastapi", "mcp>=2.4,<3", "tzdata", "uvicorn"]
 
 [project.scripts]
 food-diary = "food_diary.admin:main"
