@@ -80,7 +80,7 @@ tests/
 Dockerfile  compose.yaml
 ```
 
-Python 3.13 and FastAPI, as today. Dependencies are pinned. The page keeps plain JavaScript.
+Python 3.15 and FastAPI. Dependencies are pinned. The page keeps plain JavaScript.
 
 ### 3.2 Data
 
