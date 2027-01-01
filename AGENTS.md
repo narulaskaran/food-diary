@@ -12,6 +12,16 @@ This repository is meant to become public. Keep these out of code, tests, docs, 
 
 Use made-up data: `Oatmeal, 1 cup`, a goal from 180 to 170 lb, `America/Chicago`, `/home/you`.
 
+Turn on the commit check once per clone: `git config core.hooksPath .githooks`. Put your own words to block, such as server names, in `~/.config/food-diary/private-words.txt`. CI runs the same check, but by then a mistake is already public.
+
+## Before you call a change done
+
+```sh
+uv sync
+uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest -q
+python3 scripts/check_personal_data.py
+```
+
 ## Rules that keep the numbers right
 
 - Only the server opens the database. The web page, CLI, MCP and scripts all go through the same service functions.
