@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#11110f" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f5f1e8" media="(prefers-color-scheme: light)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Food diary">
+<title>Food diary</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<div class="app">
+  <header class="topbar" id="topbar">
+    <div class="brand">Food diary</div>
+    <nav class="daynav" aria-label="Choose day">
+      <button class="iconbtn" id="prev-day" aria-label="Previous day">‹</button>
+      <button class="daylabel" id="day-label" aria-label="Jump to today"><span id="day-main">Today</span><small id="day-sub"></small></button>
+      <button class="iconbtn" id="next-day" aria-label="Next day">›</button>
+    </nav>
+  </header>
+
+  <main class="layout" id="main" hidden>
+    <section class="card" id="summary-card" aria-labelledby="sum-title">
+      <h2 class="sr-only" id="sum-title">Daily totals</h2>
+      <div class="summary">
+        <div class="ring" role="img" id="ring" aria-label="">
+          <svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="52"/><circle class="fill" id="ring-fill" cx="60" cy="60" r="52" stroke-dasharray="0 999"/></svg>
+          <div class="ring-center" id="ring-center"><strong id="cal-left">—</strong><span id="cal-left-label">cal left</span></div>
+        </div>
+        <div class="summary-side">
+          <div class="eaten" id="eaten">—</div>
+          <div class="macro" id="macro-protein"></div>
+          <div class="macro" id="macro-fiber"></div>
+        </div>
+      </div>
+      <div class="advice" id="advice" hidden></div>
+    </section>
+
+    <nav class="glance" aria-label="Trends at a glance">
+      <button data-jump="trends-card"><span>Last 14 days</span><b id="glance-trend">—</b><em id="glance-trend-sub"></em></button>
+      <button data-jump="weight-card"><span>Weight</span><b id="glance-weight">—</b><em id="glance-weight-sub"></em></button>
+    </nav>
+
+    <section class="card" id="log-card" aria-labelledby="log-title">
+      <div class="strip" id="strip" role="listbox" aria-label="Last 30 days"></div>
+      <div class="strip-legend" aria-hidden="true">
+        <span><i class="lg-bar"></i>Calories</span>
+        <span><i class="lg-over"></i>Over target</span>
+        <span><i class="lg-tick"></i>Target</span>
+        <span><i class="lg-none"></i>Not logged</span>
+        <span><i class="lg-dot"></i>Protein met</span>
+      </div>
+      <h2 class="card-title" id="log-title" style="margin-top:18px">Log <small id="log-count"></small></h2>
+      <div id="log"></div>
+    </section>
+
+    <section class="card" id="trends-card" aria-labelledby="trend-title">
+      <h2 class="card-title" id="trend-title">Last 14 days</h2>
+      <div class="lead" id="trend-lead"></div>
+      <div class="chart" id="cal-chart"></div>
+      <div class="support" id="trend-support"></div>
+      <details><summary>Details</summary><div id="trend-details"></div></details>
+    </section>
+
+    <section class="card" id="weight-card" aria-labelledby="weight-title">
+      <h2 class="card-title" id="weight-title">Weight</h2>
+      <div class="lead" id="weight-lead"></div>
+      <div class="chart" id="weight-chart"></div>
+      <details id="weight-more"><summary>Details</summary><div id="weight-details"></div></details>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span id="updated">Loading…</span>
+    <button id="refresh">Refresh</button>
+    <button id="open-settings">Settings</button>
+  </footer>
+</div>
+
+<div class="tooltip" id="tooltip" role="status" aria-live="polite"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="sheet-backdrop" id="sheet" aria-hidden="true">
+  <form class="sheet wide" id="settings" role="dialog" aria-modal="true" aria-labelledby="settings-title" novalidate>
+    <h2 id="settings-title">Settings</h2>
+    <p id="settings-intro"></p>
+    <fieldset class="fields">
+      <label class="field full">Home timezone<select name="timezone"></select></label>
+    </fieldset>
+    <fieldset class="fields">
+      <legend>Daily target <small id="target-note"></small></legend>
+      <label class="field">Calories<input name="calories" type="number" inputmode="numeric" min="0" step="any" required></label>
+      <label class="field">Protein, g<input name="protein" type="number" inputmode="numeric" min="0" step="any" required></label>
+      <label class="field">Fiber, g<input name="fiber" type="number" inputmode="numeric" min="0" step="any" required></label>
+    </fieldset>
+    <fieldset class="fields">
+      <legend>Weight goal <small>optional</small></legend>
+      <label class="field">Unit<select name="weight_unit"><option value="lb">lb</option><option value="kg">kg</option></select></label>
+      <label class="field">Goal<input name="target_weight" type="number" inputmode="decimal" min="0" step="any"></label>
+      <label class="field">Starting at<input name="start_weight" type="number" inputmode="decimal" min="0" step="any"></label>
+      <label class="field half">From<input name="start_date" type="date"></label>
+      <label class="field half">Reach it by<input name="target_date" type="date"></label>
+    </fieldset>
+    <p class="form-error" id="settings-error" role="alert" hidden></p>
+    <div class="sheet-actions" id="settings-actions">
+      <button class="btn" type="button" id="settings-cancel">Cancel</button>
+      <button class="btn btn-main" type="submit">Save</button>
+    </div>
+  </form>
+</div>
+</body>
+</html>

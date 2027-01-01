@@ -304,16 +304,16 @@ class Diary:
         result = []
         for day in days:
             total, (target, origin) = sums.get(day), self._target(db, day)
-            result.append(
-                {
-                    "date": day,
-                    "count": total["count"] if total else 0,
-                    **(self._macros(total) if total else dict.fromkeys(MACROS, 0)),
-                    "targets": target,
-                    "target_source": origin,
-                    "tracking_status": "not_tracked" if day in untracked else "tracked",
-                }
-            )
+            row = {
+                "date": day,
+                "count": total["count"] if total else 0,
+                **(self._macros(total) if total else dict.fromkeys(MACROS, 0)),
+                "targets": target,
+                "target_source": origin,
+                "tracking_status": "not_tracked" if day in untracked else "tracked",
+            }
+            logged = calc.is_logged(row)
+            result.append({**row, "is_logged": logged, "is_over": logged and calc.is_over(row)})
         return result
 
     def _target(self, db: sqlite3.Connection, day: str) -> tuple[Row, str]:

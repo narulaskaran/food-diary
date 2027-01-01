@@ -70,6 +70,7 @@ server/food_diary/
   times.py        pure functions: parsing, zones, day rules
   db.py           connection, numbered migrations, backup
   importer.py     one-time import of the older database
+  demo.py         the made-up diary
 web/              index.html and plain JavaScript, no build step
 cli/food          one Python file, standard library only
 skills/food-diary/SKILL.md
@@ -122,7 +123,7 @@ SQLite runs in WAL mode with a busy timeout. Migrations use `PRAGMA user_version
 
 ### 3.4 API
 
-JSON under `/api`. Errors are `{"error": {"code", "message", "details"}}`, with messages an agent can act on.
+JSON under `/api`. Examples are in [docs/api.md](docs/api.md). Errors are `{"error": {"code", "message", "details"}}`, with messages an agent can act on.
 
 | Endpoint | Purpose |
 |---|---|
@@ -163,7 +164,7 @@ There is no password in v1. The app is for a laptop or a home server, and **anyo
 - Compose publishes on `127.0.0.1`. `BIND_ADDRESS` opens it to a home network or a private network such as Tailscale. The docs warn against port forwarding, public servers and public proxies.
 - **Other websites stay out.** The server accepts a `Host` only if it is `localhost`, a private address, or listed in `ALLOWED_HOSTS`. A browser request that changes data must come from the same origin. There is no CORS. Agents and scripts are unaffected, and the user never sees any of this.
 - All stored text is untrusted. The page escapes every string it shows, and a content security policy blocks inline scripts.
-- The container runs as a normal user, and Compose sets which one, so the data folder never needs open permissions. Meals and weights are never logged.
+- The container runs as a normal user with a read-only system. Data lives in a Docker volume, or in a folder when `DATA_DIR` is set, with `DIARY_USER` saying who owns it. Meals and weights are never logged.
 - Backups hold the whole diary. The docs say to protect them like the diary itself.
 - All routes pass through one access check, so a password can be added later without changing them.
 
@@ -230,6 +231,8 @@ Done means: a fresh clone runs with one command; an agent given only the skill a
 | 2027-01-01 | No password in v1. The network is the boundary, and a password can be added later |
 | 2027-01-01 | The repository is public from the start, and holds only code and made-up data |
 | 2027-01-01 | No versioned releases for now. Demo data, screenshots and a clear README are part of phase 2 |
+| 2027-01-01 | Deleting on the page is immediate, with Undo, instead of asking first. Deletes are soft, so nothing is lost |
+| 2027-01-01 | Data is in a Docker volume by default, so that one command works on any computer. A folder is a setting |
 | 2027-01-01 | Entry time is optional and defaults to now. Setup requires a default timezone |
 
 ## 6. Open questions
