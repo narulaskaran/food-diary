@@ -254,7 +254,6 @@ button { font: inherit; color: inherit; }
 .entry-cal small { color: var(--muted); font-weight: 500; }
 .src {
   display: inline-block;
-  margin-left: 6px;
   padding: 1px 7px;
   border: 1px solid var(--line);
   border-radius: 99px;
@@ -426,6 +425,7 @@ button { font: inherit; color: inherit; }
 /* ---------- desktop: summary + trends left, day + log right ---------- */
 @media (min-width: 900px) {
   .glance { display: none; }
+  .sheet-backdrop { align-items: center; }
   .app { padding: 0 28px 48px; }
   .topbar { margin: 0 -28px; padding: 14px 28px; }
   .brand { font-size: 26px; }

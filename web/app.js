@@ -154,7 +154,7 @@ function entryHtml(e) {
     <button class="entry-main" aria-expanded="${open}" data-toggle="${e.id}">
       <span class="entry-time">${time}${away ? `<small>${away}</small>` : ''}</span>
       <span><span class="entry-name">${esc(e.name)}</span>
-        <span class="entry-macros"><b>${fmt(e.protein)} g</b> protein · <b>${fmt(e.fiber)} g</b> fiber${source === 'Estimate' ? '' : `<span class="src">${esc(source)}</span>`}</span></span>
+        <span class="entry-macros"><b>${fmt(e.protein)} g</b> protein · <b>${fmt(e.fiber)} g</b> fiber${source === 'Estimate' ? '' : ` <span class="src">${esc(source)}</span>`}</span></span>
       <span class="entry-cal">${e.is_estimate ? '<small>~</small>' : ''}${fmt(e.calories)} <small>cal</small></span>
     </button>
     <div class="entry-detail">
